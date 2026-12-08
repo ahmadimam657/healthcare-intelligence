@@ -5,14 +5,25 @@ description = "Python Based Healthcare Data Analyzer"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "chromadb>=1.5.9",
+    "duckdb>=2.0.1",
+    "flashrank>=0.2.10",
     "kagglehub>=1.0.2",
     "matplotlib>=3.11.1",
+    "ollama>=0.6.5",
     "pandas>=3.0.5",
+    "pydantic>=2.14.4",
     "python-dotenv>=1.2.3",
+    "rank-bm25>=0.2.2",
     "scikit-learn>=1.9.0",
     "scipy>=1.17.1",
     "seaborn>=0.13.2",
+    "sentence-transformers>=6.3.0",
+    "streamlit>=1.68.0",
 ]
+
+[tool.uv]
+override-dependencies = ["kernels; sys_platform != 'win32'"]
 
 [dependency-groups]
 dev = [

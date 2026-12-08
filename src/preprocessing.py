@@ -285,6 +285,12 @@ def preprocess_healthcare_data(input_file="healthcare_dataset.csv",
         
         # Check data quality
         check_data_quality(df)
+
+        # Save clean, unencoded dataset for RAG and analytics
+        save_preprocessed_data(
+            df.copy(),
+            "clean_healthcare_dataset.csv"
+        )
         
         # Label encode categorical variables
         df = label_encode(df)
