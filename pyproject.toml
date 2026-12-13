@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [tool.uv]
-override-dependencies = ["kernels; sys_platform != 'win32'"]
+override-dependencies = ["kernels; sys_platform == 'never'"]
 
 [dependency-groups]
 dev = [

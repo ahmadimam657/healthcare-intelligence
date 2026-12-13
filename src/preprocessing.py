@@ -18,13 +18,17 @@ from pathlib import Path
 import pandas as pd
 from sklearn.preprocessing import LabelEncoder
 import json
-
+import os
+import hmac
+import hashlib
+from dotenv import load_dotenv
 
 # Add project root to path
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
 from utils.logging import get_data_path
+load_dotenv()
 
 def load_data(input_file):
     """
@@ -186,6 +190,29 @@ def check_data_quality(df):
     logger.info(f"Billing Amount - Min: ${df['Billing Amount'].min():.2f}, Max: ${df['Billing Amount'].max():.2f}, Mean: ${df['Billing Amount'].mean():.2f}")
     logger.info(f"Length of Stay - Min: {df['Length of Stay'].min()}, Max: {df['Length of Stay'].max()}, Mean: {df['Length of Stay'].mean():.2f} days")
 
+def _get_salt() -> bytes:
+    salt = os.environ.get("PII_HASH_SALT")
+    if not salt:
+        raise RuntimeError("PII_HASH_SALT is not set. Add it to your .env file.")
+    return salt.encode()
+
+
+def pseudonymize(value) -> str:
+    """Keyed hash (HMAC-SHA256) so names can't be reversed by hashing a name list."""
+    digest = hmac.new(_get_salt(), str(value).strip().lower().encode(), hashlib.sha256)
+    return "P_" + digest.hexdigest()[:12]
+
+
+def make_llm_safe(df):
+    """
+    Replace Name with a pseudonymous patient_id, so the SQL/LLM layer never sees real names.
+    """
+    out = df.copy()
+    out["patient_id"] = out["Name"].map(pseudonymize)
+    out = out.drop(columns=["Name"])
+
+    logger.info(f"Pseudonymized {out['patient_id'].nunique()} unique patients; dropped Name column")
+    return out
 #  In our case, we will use Label Encoding for categorical variables to convert them into numerical format.
 #  This is suitable for algorithms that can interpret ordinal relationships, and it helps in reducing the dimensionality of the dataset
 #  compared to one-hot encoding.
@@ -288,7 +315,7 @@ def preprocess_healthcare_data(input_file="healthcare_dataset.csv",
 
         # Save clean, unencoded dataset for RAG and analytics
         save_preprocessed_data(
-            df.copy(),
+            make_llm_safe(df),
             "clean_healthcare_dataset.csv"
         )
         
